@@ -1,0 +1,29 @@
+name: Funcionalidad
+description: Proponer una funcionalidad o mejora
+labels: ['type:feature']
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: Historia
+      placeholder: Como <rol>, quiero <acción> para <beneficio>.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      placeholder: |
+        - Dado … cuando … entonces …
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Área
+      description: Módulo afectado, por ejemplo area:catalog o area:pricing.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Prioridad
+      options: ['priority:p0', 'priority:p1', 'priority:p2', 'priority:p3']

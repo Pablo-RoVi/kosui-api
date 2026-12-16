@@ -67,3 +67,17 @@ test/integration/         pruebas con PostgreSQL real
 - Código, tablas y columnas en inglés; interfaz, mensajes y documentación en español (ADR 0009).
 - Commits con Conventional Commits, validados por commitlint en el hook `commit-msg`.
 - Hooks de Husky: `pre-commit` corre ESLint y Prettier sobre lo modificado; `pre-push` corre typecheck y pruebas unitarias.
+
+## CI (GitHub Actions)
+
+Un clasificador (`scripts/ci/classify.mjs`) decide qué pipeline corre en cada PR (Docs/11-git-ci-cd.md §9):
+
+| Pipeline | Cuándo                                                                                                                             | Pasos                                                                                                                  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Ninguno  | Solo `.md`, `Docs/` o imágenes                                                                                                     | —                                                                                                                      |
+| Ligero   | `fix`, `refactor` o cambios menores                                                                                                | typecheck, lint, formato, unit, build                                                                                  |
+| Completo | `feat`, `BREAKING CHANGE`, migraciones, dependencias, Docker, workflows, `domain/`, `identity`, `integrations`, etiqueta `ci:full` | ligero + dependency-cruiser, integración con PostgreSQL real, migraciones al día, `pnpm audit`, OpenAPI, imagen Docker |
+
+En `main` siempre corre el completo. El título del PR y los commits se validan con commitlint.
+CodeQL corre solo si el repositorio es público (en privados requiere un plan de pago). El release está desactivado
+hasta publicar (`vars.RELEASE_ENABLED`).

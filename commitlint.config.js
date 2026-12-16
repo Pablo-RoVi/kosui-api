@@ -1,5 +1,5 @@
 /** Conventional Commits (Docs/11-git-ci-cd.md §3). */
-export default {
+const config = {
   extends: ['@commitlint/config-conventional'],
   rules: {
     // Mensajes en español: se permite mayúscula inicial y nombres propios.
@@ -7,3 +7,5 @@ export default {
     'body-max-line-length': [1, 'always', 120],
   },
 };
+
+export default config;

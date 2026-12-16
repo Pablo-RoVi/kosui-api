@@ -87,14 +87,10 @@ describe('cola pg-boss', () => {
     try {
       await boss.createQueue(HEARTBEAT_QUEUE);
       const processed = new Promise<{ source: string }>((resolve) => {
-        void boss.work<{ source: string }>(
-          HEARTBEAT_QUEUE,
-          { pollingIntervalSeconds: 0.5 },
-          ([job]) => {
-            resolve(job!.data);
-            return Promise.resolve();
-          },
-        );
+        void boss.work<{ source: string }>(HEARTBEAT_QUEUE, { pollingIntervalSeconds: 0.5 }, ([job]) => {
+          resolve(job!.data);
+          return Promise.resolve();
+        });
       });
       const id = await boss.send(HEARTBEAT_QUEUE, { sentAt: new Date().toISOString(), source: 'test' });
       expect(id).toBeTruthy();

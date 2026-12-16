@@ -30,6 +30,7 @@ export default tseslint.config(
       'test/**/*.ts',
       'src/openapi-generate.ts',
       'src/platform/database/migrate.ts',
+      'scripts/**/*.mjs',
     ],
     rules: { 'no-console': 'off', '@typescript-eslint/no-non-null-assertion': 'off' },
   },

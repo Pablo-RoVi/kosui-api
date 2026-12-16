@@ -1,0 +1,121 @@
+# CI diferenciado (Docs/11-git-ci-cd.md §9): un clasificador rápido decide si corre
+# el pipeline ligero, el completo o ninguno. En main siempre corre el completo.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  classify:
+    name: Clasificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      pipeline: ${{ steps.result.outputs.pipeline }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: classify
+        if: github.event_name == 'pull_request'
+        env:
+          PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: node scripts/ci/classify.mjs ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}
+      - id: result
+        run: echo "pipeline=${{ steps.classify.outputs.pipeline || 'full' }}" >> "$GITHUB_OUTPUT"
+
+  commitlint:
+    name: Commits convencionales
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Título del PR (se usa en el squash merge)
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: echo "$TITLE" | pnpm exec commitlint
+      - name: Commits del PR
+        run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }}
+
+  light:
+    name: Ligero (typecheck, lint, unit, build)
+    needs: classify
+    if: needs.classify.outputs.pipeline != 'none'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm build
+
+  full:
+    name: Completo (integración, migraciones, módulos, auditoría, Docker)
+    needs: [classify, light]
+    if: needs.classify.outputs.pipeline == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Reglas entre módulos (dependency-cruiser)
+        run: pnpm depcruise
+      - name: Integración con PostgreSQL real (migraciones sobre BD vacía, health, cola)
+        run: pnpm test:integration
+      - name: Migraciones al día con los esquemas de Drizzle
+        run: |
+          pnpm db:generate --name ci_check
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "::error::Hay cambios de esquema sin migración. Corre 'pnpm db:generate' y súbela."
+            git status --porcelain drizzle
+            exit 1
+          fi
+      - name: Auditoría de dependencias de producción
+        run: pnpm audit --prod --audit-level high
+      - name: OpenAPI (contrato para kosui-client)
+        run: pnpm openapi:generate openapi.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openapi
+          path: openapi.json
+          retention-days: 14
+      - uses: docker/setup-buildx-action@v4
+      - name: Imagen Docker (build sin publicar)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

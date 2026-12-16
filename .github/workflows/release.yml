@@ -1,0 +1,24 @@
+# Release a producción (Docs/11-git-ci-cd.md §9.3). DESACTIVADO mientras Kousui no se publique
+# (presupuesto USD 0, ADR 0012). Para activarlo: definir la variable de repositorio RELEASE_ENABLED=true,
+# crear el GitHub Environment "production" con aprobación manual y completar los pasos de despliegue.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: ${{ vars.RELEASE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          echo "Pendiente (F12): pipeline completo sobre el tag, backup de BD, migraciones,"
+          echo "despliegue de la imagen, smoke tests y verificación de /health."
+          exit 1
