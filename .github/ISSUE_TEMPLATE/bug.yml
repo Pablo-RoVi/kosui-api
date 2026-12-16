@@ -1,0 +1,35 @@
+name: Error
+description: Algo no funciona como debería
+labels: ['type:bug']
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasó
+      description: Describe el error y qué esperabas que pasara.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Ir a …
+        2. Hacer clic en …
+    validations:
+      required: true
+  - type: input
+    id: request-id
+    attributes:
+      label: x-request-id (si lo tienes)
+      description: Aparece en la respuesta de la API y en los logs.
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Prioridad
+      options: ['priority:p0', 'priority:p1', 'priority:p2', 'priority:p3']
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto adicional
+      description: Capturas, navegador, dispositivo. No incluyas datos personales reales.
